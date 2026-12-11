@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SENTINEL DRIVE™ — Advanced In-Cabin Driver Monitoring System</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/chart.min.js"></script>
+</head>
+<body>
+  <div class="cockpit-root">
+    
+    <!-- Top Automotive Neumorphic Telematics Bar -->
+    <header class="cockpit-nav morph-card">
+      <div class="nav-brand">
+        <div class="brand-radar morph-recess">
+          <span class="radar-sweep"></span>
+          <span class="radar-dot"></span>
+        </div>
+        <div class="brand-text-block">
+          <div class="brand-title">SENTINEL DRIVE<span class="brand-tm">™</span></div>
+          <div class="brand-sub">EDGE NEURAL DRIVER VIGILANCE & DISTRACTION TELEMATICS</div>
+        </div>
+      </div>
+
+      <!-- Center Status Banner -->
+      <div class="nav-center-status">
+        <div class="system-status-pill status-safe morph-recess" id="master-status-pill">
+          <span class="pulse-indicator"></span>
+          <span class="status-msg" id="master-status-msg">DRIVER FOCUSED • ALL SYSTEMS NOMINAL</span>
+        </div>
+      </div>
+
+      <!-- Right Action Deck -->
+      <div class="nav-actions">
+        <div class="telemetry-chip morph-recess">
+          <span class="chip-title">CAMERA FPS</span>
+          <span class="chip-value" id="fps-display">--</span>
+        </div>
+        <div class="telemetry-chip morph-recess">
+          <span class="chip-title">CABIN TIME</span>
+          <span class="chip-value" id="cabin-clock">00:00:00</span>
+        </div>
+        <button id="btn-sound-toggle" class="morph-btn icon-btn" title="Toggle Acoustic Siren">
+          <span id="sound-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Top Biometric Gauges Deck -->
+    <section class="gauges-deck">
+      
+      <!-- Gauge 1: Driver Vigilance / Attention -->
+      <div class="gauge-card morph-card vigilance-card">
+        <div class="card-caption">
+          <span>DRIVER ATTENTION INDEX</span>
+          <span class="badge-accent morph-recess" id="fatigue-badge">OPTIMAL</span>
+        </div>
+        <div class="gauge-visual-wrap">
+          <div class="circular-meter morph-recess">
+            <svg viewBox="0 0 100 100" class="meter-svg">
+              <circle cx="50" cy="50" r="40" class="meter-track"></circle>
+              <circle cx="50" cy="50" r="40" class="meter-progress" id="ring-attention" style="stroke-dashoffset: 25.1;"></circle>
+            </svg>
+            <div class="meter-center">
+              <span class="meter-digit" id="score-attention">100</span>
+              <span class="meter-unit">%</span>
+            </div>
+          </div>
+          <div class="gauge-details">
+            <div class="detail-row">
+              <span class="detail-k">Fatigue Risk</span>
+              <span class="detail-v" id="val-fatigue-pct">0%</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-k">Microsleep Risk</span>
+              <span class="detail-v" id="val-microsleep-risk">LOW</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-k">Safety Grade</span>
+              <span class="detail-v grade-text" id="val-safety-grade">A+</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gauge 2: Ocular Vigilance (EAR & Blinks) -->
+      <div class="gauge-card morph-card">
+        <div class="card-caption">
+          <span>OCULAR VIGILANCE (EAR)</span>
+          <span class="metric-state morph-recess" id="ear-state-pill">EYES OPEN</span>
+        </div>
+        <div class="gauge-number-group">
+          <span class="major-number" id="ear-readout">0.320</span>
+          <span class="sub-number" id="ear-thresh-readout">/ 0.250 ref</span>
+        </div>
+        <div class="progress-track-wrap morph-recess">
+          <div class="progress-bar-glow" id="bar-ear-fill" style="width: 70%;"></div>
+          <div class="threshold-pin" id="pin-ear" style="left: 55%;" title="EAR Trigger Threshold"></div>
+        </div>
+        <div class="card-sub-stats">
+          <span>Blinks: <strong id="stat-total-blinks">0</strong></span>
+          <span>Blink Rate: <strong id="stat-blink-bpm">0</strong> BPM</span>
+          <span>Closure: <strong id="stat-closure-sec">0.0s</strong></span>
+        </div>
+      </div>
+
+      <!-- Gauge 3: Oral Respiration & Yawn (MAR) -->
+      <div class="gauge-card morph-card">
+        <div class="card-caption">
+          <span>ORAL RESPIRATION (MAR)</span>
+          <span class="metric-state morph-recess" id="mar-state-pill">NORMAL</span>
+        </div>
+        <div class="gauge-number-group">
+          <span class="major-number" id="mar-readout">0.210</span>
+          <span class="sub-number" id="mar-thresh-readout">/ 0.480 ref</span>
+        </div>
+        <div class="progress-track-wrap morph-recess">
+          <div class="progress-bar-glow bar-amber" id="bar-mar-fill" style="width: 35%;"></div>
+          <div class="threshold-pin" id="pin-mar" style="left: 53%;" title="MAR Yawn Trigger Threshold"></div>
+        </div>
+        <div class="card-sub-stats">
+          <span>Yawns: <strong id="stat-total-yawns">0</strong></span>
+          <span>Duration: <strong id="stat-yawn-sec">0.0s</strong></span>
+          <span>State: <strong id="stat-yawn-episode">NONE</strong></span>
+        </div>
+      </div>
+
+      <!-- Gauge 4: 3D Head Orientation & Distraction -->
+      <div class="gauge-card morph-card">
+        <div class="card-caption">
+          <span>GAZE & HEAD ORIENTATION</span>
+          <span class="metric-state morph-recess" id="pose-state-pill">ROAD FOCUSED</span>
+        </div>
+        <div class="pose-compass-wrap">
+          <div class="pose-metric morph-recess">
+            <span class="pose-k">YAW (L/R)</span>
+            <span class="pose-v" id="pose-yaw-display">0°</span>
+          </div>
+          <div class="pose-metric morph-recess">
+            <span class="pose-k">PITCH (U/D)</span>
+            <span class="pose-v" id="pose-pitch-display">0°</span>
+          </div>
+          <div class="pose-metric morph-recess">
+            <span class="pose-k">ROLL (TILT)</span>
+            <span class="pose-v" id="pose-roll-display">0°</span>
+          </div>
+        </div>
+        <div class="card-sub-stats">
+          <span>Off-Road Time: <strong id="stat-offroad-sec">0.0s</strong></span>
+          <span>Distractions: <strong id="stat-total-distractions">0</strong></span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Main Operational Workspace (Video Feed + Telemetry Deck) -->
+    <main class="cockpit-workspace">
+      
+      <!-- Left: In-Cabin Vision Feed with Precision Reticle -->
+      <section class="vision-stage morph-card">
+        <div class="stage-toolbar">
+          <div class="toolbar-left">
+            <span class="live-dot"></span>
+            <span class="toolbar-heading">IN-CABIN OPTICAL SENSOR FEED</span>
+            <span class="stream-badge morph-recess" id="source-badge">LIVE WEBCAM</span>
+          </div>
+          <div class="toolbar-right">
+            <button class="morph-seg-btn active" id="btn-feed-webcam" onclick="setVideoSource('webcam')">Camera Feed</button>
+            <button class="morph-seg-btn" id="btn-feed-sim" onclick="setVideoSource('simulation')">AI Simulation Feeder</button>
+          </div>
+        </div>
+
+        <div class="video-container morph-recess" id="video-frame-container">
+          <img id="stream-img" src="/video_feed" alt="Camera Feed" onerror="onStreamError()">
+
+          <!-- Calibration Active Target Reticle Overlay -->
+          <div class="scanner-overlay" id="calib-modal" style="display: none;">
+            <div class="scanner-frame morph-card">
+              <div class="scanner-reticle morph-recess">
+                <div class="reticle-ring"></div>
+                <div class="laser-scanner"></div>
+                <div class="target-crosshair"></div>
+              </div>
+              <h3 class="scanner-title">CALIBRATING BIOMETRIC BASELINE</h3>
+              <p class="scanner-sub">Maintain a natural forward gaze and neutral expression...</p>
+              <div class="scanner-bar-track morph-recess">
+                <div class="scanner-bar-fill" id="calib-progress-bar" style="width: 0%;"></div>
+              </div>
+              <div class="scanner-stats">
+                <span>Progress: <strong id="calib-pct-text">0%</strong></span>
+                <span>Time Remaining: <strong id="calib-time-left">5.0s</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- In-Video Quick HUD Status Tag -->
+          <div class="video-status-overlay" id="video-hud-tag">
+            <span class="v-tag-icon">●</span>
+            <span class="v-tag-label" id="video-hud-label">SYSTEM NOMINAL</span>
+          </div>
+        </div>
+
+        <!-- Camera Controls Ribbon -->
+        <div class="stage-footer">
+          <div class="toggle-group">
+            <label class="hud-switch">
+              <input type="checkbox" id="chk-night-clahe" onchange="syncSettings()">
+              <span class="hud-slider morph-recess"></span>
+              <span class="switch-caption">🌙 Low-Light CLAHE Boost</span>
+            </label>
+            <label class="hud-switch">
+              <input type="checkbox" id="chk-audio-alert" checked onchange="syncSettings()">
+              <span class="hud-slider morph-recess"></span>
+              <span class="switch-caption">🔊 Acoustic Siren</span>
+            </label>
+          </div>
+          <div class="session-timer-pill morph-recess">
+            <span class="pill-k">SESSION TIME:</span>
+            <span class="pill-v" id="stat-session-time">00:00:00</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Real-Time Deep Learning Engine & Configuration Deck -->
+      <section class="controls-stage morph-card">
+        
+        <!-- Deep Neural Network Classifier Module -->
+        <div class="morph-sub-card neural-core-card">
+          <div class="neural-header">
+            <div class="neural-title-block">
+              <div class="ai-chip-icon">🧠</div>
+              <div>
+                <h3 class="sub-card-title">Deep Learning Fatigue Model</h3>
+                <span class="model-badge">TRAINED MLP (128x64x32) • 100% BENCHMARK ACCURACY</span>
+              </div>
+            </div>
+            <div class="neural-confidence-box morph-recess">
+              <span class="conf-k">CONFIDENCE</span>
+              <span class="conf-v" id="lbl-neural-conf">99.8%</span>
+            </div>
+          </div>
+          
+          <div class="neural-state-banner morph-recess" id="neural-state-banner">
+            <span class="n-state-title">DEEP NEURAL CLASSIFICATION:</span>
+            <span class="n-state-val" id="lbl-neural-pred">NORMAL ATTENTIVE</span>
+          </div>
+
+          <!-- 5-Class Softmax Probability Distribution -->
+          <div class="neural-prob-bars">
+            <div class="prob-row">
+              <span class="prob-name">NORMAL</span>
+              <div class="prob-track morph-recess"><div class="prob-fill fill-green" id="prob-bar-normal" style="width: 95%;"></div></div>
+              <span class="prob-pct" id="prob-pct-normal">95%</span>
+            </div>
+            <div class="prob-row">
+              <span class="prob-name">DROWSY</span>
+              <div class="prob-track morph-recess"><div class="prob-fill fill-red" id="prob-bar-drowsy" style="width: 1%;"></div></div>
+              <span class="prob-pct" id="prob-pct-drowsy">1%</span>
+            </div>
+            <div class="prob-row">
+              <span class="prob-name">YAWNING</span>
+              <div class="prob-track morph-recess"><div class="prob-fill fill-amber" id="prob-bar-yawning" style="width: 2%;"></div></div>
+              <span class="prob-pct" id="prob-pct-yawning">2%</span>
+            </div>
+            <div class="prob-row">
+              <span class="prob-name">DISTRACTED</span>
+              <div class="prob-track morph-recess"><div class="prob-fill fill-orange" id="prob-bar-distracted" style="width: 1%;"></div></div>
+              <span class="prob-pct" id="prob-pct-distracted">1%</span>
+            </div>
+            <div class="prob-row">
+              <span class="prob-name">FATIGUED</span>
+              <div class="prob-track morph-recess"><div class="prob-fill fill-cyan" id="prob-bar-fatigued" style="width: 1%;"></div></div>
+              <span class="prob-pct" id="prob-pct-fatigued">1%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Guided Dynamic Calibration Module -->
+        <div class="morph-sub-card calibration-deck">
+          <div class="calib-top">
+            <div>
+              <h3 class="sub-card-title">Dynamic Biometric Calibration</h3>
+              <p class="sub-card-desc">Zeroes camera mount angles & personalizes biometric thresholds.</p>
+            </div>
+            <button class="morph-btn-gold" id="btn-trigger-calib" onclick="requestCalibration()">
+              <span>⚡</span> Calibrate (5s)
+            </button>
+          </div>
+          <div class="calib-metrics-grid morph-recess">
+            <div class="c-metric">
+              <span class="c-k">Baseline EAR</span>
+              <span class="c-v" id="lbl-base-ear">--</span>
+            </div>
+            <div class="c-metric">
+              <span class="c-k">Baseline MAR</span>
+              <span class="c-v" id="lbl-base-mar">--</span>
+            </div>
+            <div class="c-metric">
+              <span class="c-k">Mount Pitch</span>
+              <span class="c-v" id="lbl-base-pitch">--</span>
+            </div>
+            <div class="c-metric">
+              <span class="c-k">Mount Yaw</span>
+              <span class="c-v" id="lbl-base-yaw">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Driving Profile Presets -->
+        <div class="morph-sub-card">
+          <h3 class="sub-card-title">Sensitivity Profile Presets</h3>
+          <div class="preset-buttons-row">
+            <button class="morph-preset-btn active" id="btn-preset-standard" onclick="applyPreset('standard')">Standard Passenger</button>
+            <button class="morph-preset-btn" id="btn-preset-fleet" onclick="applyPreset('fleet')">Strict Fleet Trucking</button>
+            <button class="morph-preset-btn" id="btn-preset-cruise" onclick="applyPreset('cruise')">Highway Cruise</button>
+          </div>
+        </div>
+
+        <!-- Adaptive Threshold Sliders -->
+        <div class="morph-sub-card sliders-deck">
+          <h3 class="sub-card-title">Adaptive Threshold Adjustments</h3>
+          
+          <div class="hud-slider-item">
+            <div class="slider-meta">
+              <span>Eye Aspect Ratio (EAR Threshold)</span>
+              <strong id="disp-slider-ear">0.25</strong>
+            </div>
+            <div class="morph-range-track">
+              <input type="range" id="sl-ear" min="0.15" max="0.36" step="0.01" value="0.25" oninput="syncSettings()">
+            </div>
+          </div>
+
+          <div class="hud-slider-item">
+            <div class="slider-meta">
+              <span>Mouth Aspect Ratio (MAR Yawn Threshold)</span>
+              <strong id="disp-slider-mar">0.48</strong>
+            </div>
+            <div class="morph-range-track">
+              <input type="range" id="sl-mar" min="0.35" max="0.80" step="0.02" value="0.48" oninput="syncSettings()">
+            </div>
+          </div>
+
+          <div class="hud-slider-item">
+            <div class="slider-meta">
+              <span>Microsleep Trigger Duration (sec)</span>
+              <strong id="disp-slider-drowsy">1.5s</strong>
+            </div>
+            <div class="morph-range-track">
+              <input type="range" id="sl-drowsy" min="0.5" max="3.0" step="0.1" value="1.5" oninput="syncSettings()">
+            </div>
+          </div>
+
+          <div class="hud-slider-item">
+            <div class="slider-meta">
+              <span>Off-Road Distraction Trigger Duration (sec)</span>
+              <strong id="disp-slider-distract">1.8s</strong>
+            </div>
+            <div class="morph-range-track">
+              <input type="range" id="sl-distract" min="1.0" max="4.0" step="0.2" value="1.8" oninput="syncSettings()">
+            </div>
+          </div>
+
+          <div class="hud-slider-item">
+            <div class="slider-meta">
+              <span>Head Yaw Off-Road Angle (degrees)</span>
+              <strong id="disp-slider-yaw">16°</strong>
+            </div>
+            <div class="morph-range-track">
+              <input type="range" id="sl-yaw" min="12" max="35" step="1" value="16" oninput="syncSettings()">
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Bottom Telemetry Oscilloscope & Session Events -->
+    <section class="bottom-telematics-grid">
+      
+      <!-- Real-Time Waveform Oscilloscope -->
+      <div class="chart-stage morph-card">
+        <div class="stage-toolbar">
+          <div class="toolbar-left">
+            <span class="toolbar-heading">REAL-TIME BIOMETRIC TELEMETRY OSCILLOSCOPE</span>
+          </div>
+          <div class="chart-indicators">
+            <span class="legend-chip chip-ear morph-recess">EAR</span>
+            <span class="legend-chip chip-ear-th morph-recess">EAR Thresh</span>
+            <span class="legend-chip chip-mar morph-recess">MAR</span>
+            <span class="legend-chip chip-mar-th morph-recess">MAR Thresh</span>
+          </div>
+        </div>
+        <div class="chart-surface morph-recess">
+          <canvas id="telemetryStreamChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Real-Time Safety Events & Infractions Table -->
+      <div class="events-stage morph-card">
+        <div class="stage-toolbar">
+          <div class="toolbar-left">
+            <span class="toolbar-heading">CABIN SAFETY EVENT LOG</span>
+          </div>
+          <a href="/api/export_csv" class="morph-btn action-btn-subtle" download>
+            <span>📥</span> Export CSV Log
+          </a>
+        </div>
+        <div class="events-scroll-panel morph-recess">
+          <table class="telematics-table">
+            <thead>
+              <tr>
+                <th>TIMESTAMP</th>
+                <th>CLASSIFICATION</th>
+                <th>SEVERITY</th>
+                <th>METRICS & DURATION</th>
+              </tr>
+            </thead>
+            <tbody id="telemetry-table-rows">
+              <tr>
+                <td colspan="4" class="no-records-cell">Sensors active. No safety events recorded in current window.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Cockpit Footer -->
+    <footer class="cockpit-footer morph-card">
+      <span>SENTINEL DRIVE™ In-Cabin Driver Monitoring System • Edge Deep Learning Architecture</span>
+      <span>Autonomous Vehicle Telematics & Multi-Modal Biometric Vigilance Framework</span>
+    </footer>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

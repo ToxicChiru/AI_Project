@@ -1,0 +1,20 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Runtime session logs
+logs/*.csv
+
+# Intermediate slide extraction artifacts
+extracted_slides/
+
+# Environment & IDE files
+.env
+.venv/
+venv/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
